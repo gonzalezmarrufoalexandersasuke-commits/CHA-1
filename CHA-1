@@ -1,0 +1,128 @@
+-- Esperar a que un jugador entre al juego antes de empezar
+while #game.Players:GetPlayers() == 0 do
+	task.wait(1)
+end
+
+local entidad = Instance.new("Model")
+entidad.Name = "CHA-1"
+entidad.Parent = workspace
+
+-- Crear el sonido de aparición (Spawner)
+local sonidoSpawn = Instance.new("Sound")
+sonidoSpawn.SoundId = "rbxassetid://5500190500"
+sonidoSpawn.Volume = 3 
+sonidoSpawn.PlaybackSpeed = 0.6 
+sonidoSpawn.Looped = true 
+sonidoSpawn.Parent = entidad
+
+-- Crear el sonido final (Desaparición)
+local sonidoFinal = Instance.new("Sound")
+sonidoFinal.SoundId = "rbxassetid://124830699831377"
+sonidoFinal.Volume = 3
+sonidoFinal.Parent = entidad
+
+-- Crear el bloque principal (TAMAÑO AUMENTADO MÁS)
+local bloque = Instance.new("Part")
+bloque.Name = "HumanoidRootPart"
+bloque.Size = Vector3.new(14, 14, 0.2) -- Aumentado de 10x10 a 14x14
+bloque.Transparency = 1 
+bloque.CanCollide = false
+bloque.Anchored = true
+bloque.Parent = entidad
+
+-- Función para crear la imagen a tamaño completo
+local function crearImagen(cara)
+	local surfaceGui = Instance.new("SurfaceGui")
+	surfaceGui.Face = cara
+	surfaceGui.AlwaysOnTop = true 
+	surfaceGui.Parent = bloque
+
+	local imageLabel = Instance.new("ImageLabel")
+	imageLabel.Size = UDim2.new(1, 0, 1, 0) 
+	imageLabel.Position = UDim2.new(0, 0, 0, 0)
+	imageLabel.BackgroundTransparency = 1 
+	imageLabel.Parent = surfaceGui
+	return imageLabel
+end
+
+local imagenFrente = crearImagen(Enum.NormalId.Front)
+local imagenAtras = crearImagen(Enum.NormalId.Back)
+
+-- IDs de las texturas
+local idNormal = "rbxassetid://71554463976712"
+local idAlerta = "rbxassetid://94322495918547"
+local idJumpscare = "rbxassetid://85448081413144"
+
+local function cambiarTextura(id)
+	imagenFrente.Image = id
+	imagenAtras.Image = id
+end
+
+-- Función para buscar al jugador real más cercano
+local function obtenerJugadorCercano()
+	local masCercano = nil
+	local distanciaMinima = math.huge
+	for _, jugador in pairs(game.Players:GetPlayers()) do
+		if jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart") then
+			local root = jugador.Character.HumanoidRootPart
+			local hum = jugador.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				masCercano = jugador.Character
+				break 
+			end
+		end
+	end
+	return masCercano
+end
+
+-- REPRODUCIR SONIDO EN ENTRADA
+sonidoSpawn:Play()
+
+-- Ciclo de las 2 etapas
+for etapa = 1, 2 do
+	local personaje = obtenerJugadorCercano()
+	if not personaje then break end
+	
+	local humanoide = personaje:FindFirstChildOfClass("Humanoid")
+	local rootJugador = personaje:FindFirstChild("HumanoidRootPart")
+	
+	-- 1. Aparece enfrente con textura normal (Más lejos por el tamaño)
+	cambiarTextura(idNormal)
+	bloque.CFrame = rootJugador.CFrame * CFrame.new(0, 0, -26) 
+	task.wait(5)
+	
+	personaje = obtenerJugadorCercano()
+	if not personaje then break end
+	rootJugador = personaje:FindFirstChild("HumanoidRootPart")
+	humanoide = personaje:FindFirstChildOfClass("Humanoid")
+
+	-- 2. Cambia textura y se acerca a rango medio
+	cambiarTextura(idAlerta)
+	bloque.CFrame = rootJugador.CFrame * CFrame.new(0, 0, -12)
+	task.wait(5)
+	
+	-- 3. Jumpscare en la cara y baja vida
+	cambiarTextura(idJumpscare)
+	bloque.CFrame = rootJugador.CFrame * CFrame.new(0, 0, -4.5)
+	
+	if humanoide then
+		humanoide:TakeDamage(26)
+	end
+	task.wait(1.5)
+end
+
+-- DETENER SONIDO BASE Y REPRODUCIR AUDIO DE DESAPARICIÓN
+sonidoSpawn:Stop()
+sonidoFinal:Play()
+
+-- 4. Final: Volver a normal y caer al vacío
+cambiarTextura(idNormal)
+for i = 1, 30 do
+	bloque.CFrame = bloque.CFrame * CFrame.new(0, -0.6, 0)
+	task.wait(0.02)
+end
+
+-- LIMPIEZA FINAL
+sonidoFinal:Stop()
+entidad:Destroy()
+
